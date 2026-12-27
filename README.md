@@ -1,0 +1,63 @@
+# Hope Street
+
+Los Angeles'ta geçen, hikâyeli, açık dünya bir zombi oyunu. Tarayıcıda çalışır, three.js ile yazıldı.
+
+*An open-world, story-driven zombie shooter set in Los Angeles, running in the browser with three.js. Game text and voices are in Turkish. English contributions are welcome.*
+
+![Hope Street](ekran-goruntuleri/nisan-ve-ozellestirme.jpg)
+
+## Çalıştırma
+
+Node 22 ya da yenisi gerekir.
+
+    git clone https://github.com/yigox13/streethope.git
+    cd streethope
+    npm install
+    npm run dev
+
+Sonra http://localhost:5188 adresini güncel bir tarayıcıyla aç (Safari 27 ve Brave'de denendi).
+
+## Modlar
+
+- **Hikâye**: sinematik giriş, beş bölüm, final. Bütün konuşmalar Türkçe seslendirilir.
+- **Serbest dolaşım**: 900 x 850 metrelik şehir, 24 erzak sandığı, sürülebilen arabalar.
+- **Hayatta kalma**: dalga dalga zombi.
+
+## Tuşlar
+
+| Tuş | İş |
+| --- | --- |
+| W A S D | Yürü ya da sür |
+| Shift, Boşluk | Koş, zıpla (arabada el freni) |
+| Sol tuş, sağ tuş | Ateş, nişan |
+| R, F | Şarjör değiştir, it |
+| 1, 2 | Tabanca, tüfek |
+| H | İlk yardım çantası |
+| T | Silah özelleştirme |
+| E | Kullan, arabaya bin ya da in |
+| M | Harita |
+| Esc | Duraklat |
+
+Silah özelleştirme hikâyede 3. bölümde açılır, serbest dolaşımda ve hayatta kalmada baştan açıktır. Zombi 1, kafadan vuruş 2, erzak sandığı 8, dalga 6 parça kazandırır.
+
+## Geliştirme
+
+| Yer | İçerik |
+| --- | --- |
+| `src/world.js`, `src/city.js` | Hikâye mahallesi ve çevredeki şehir |
+| `src/story.js` | Bölümler, ara sahneler, replikler |
+| `src/roam.js` | Serbest dolaşım, harita, araba sürme |
+| `src/weapon.js`, `src/ozel.js` | Silahlar, kollar, özelleştirme |
+| `src/zombie.js`, `src/npc.js` | Zombiler ve insanlar |
+| `src/audio.js` | Ses motoru. `GUNS` her silahın ses ayarıdır |
+| `src/post.js` | Görüntü zinciri: ortam gölgesi, parlama, zamansal biriktirme ile büyütme |
+
+- Mahallenin geometrisi değişirse `public/assets/pvs.json` yeniden üretilmeli (`tools/pvs.js`).
+- `tools/bot.js` hikâyeyi baştan sona oynayan deneme botudur.
+- Bir repliği değiştirince sesini `tools/ses/uret.py` ile yeniden üret. Sesi olmayan replik altyazıyla geçer.
+- Netlik ve hız dengesi `src/main.js` içinde: sahne en çok 0,96 MP, çıktı oranı `OUT`. Işık sayısını oyun sırasında değiştirmek takılma yapar.
+- macOS uygulaması: `npx vite build`, sonra `ELECTRON_DIST=<Electron dist klasörü> zsh tools/app/paket.sh "Hedef.app"`.
+
+## Lisans
+
+Kod [MIT](LICENSE) lisanslıdır. Modeller, dokular ve seslerin kendi açık lisansları vardır, hepsi [CREDITS.md](CREDITS.md) içinde yazar.

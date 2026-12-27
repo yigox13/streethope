@@ -1,0 +1,12 @@
+<!doctype html><meta charset=utf8><body style="margin:0;background:#888"><script type=module>
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});document.body.append(r.domElement);
+const f=n=>+n.toFixed(2);
+window.dims=o=>{o.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(o,true);return [b.min.toArray().map(f),b.max.toArray().map(f)]};
+window.gl=async n=>(await new GLTFLoader().loadAsync(n.endsWith('.glb')?`/assets/models/${n}`:`/assets/models/${n}/${n}.gltf`)).scene;
+window.fbx=async p=>new FBXLoader().loadAsync(p);
+window.T=THREE;
+window.show=async(objs,dir=[1,.6,1.4],w=1400,h=800,zoom=1)=>{const s=new THREE.Scene();s.background=new THREE.Color(0x8899aa);s.add(new THREE.HemisphereLight(0xffffff,0x666666,3));const d=new THREE.DirectionalLight(0xffffff,3);d.position.set(2,3,4);s.add(d);const g=new THREE.Group();objs.forEach(o=>g.add(o));s.add(g);g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g,true),c=b.getCenter(new THREE.Vector3()),z=b.getSize(new THREE.Vector3()).length();const cam=new THREE.PerspectiveCamera(35,w/h,z/500,z*10);cam.position.copy(c).addScaledVector(new THREE.Vector3(...dir).normalize(),z*1.5/zoom);cam.lookAt(c);r.setSize(w,h);r.render(s,cam);};
+window.ready=1;
+</script>
