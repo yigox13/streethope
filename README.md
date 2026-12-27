@@ -20,8 +20,10 @@ Sonra http://localhost:5188 adresini güncel bir tarayıcıyla aç (Safari 27 ve
 ## Modlar
 
 - **Hikâye**: sinematik giriş, beş bölüm, final. Bütün konuşmalar Türkçe seslendirilir.
-- **Serbest dolaşım**: 900 x 850 metrelik şehir, 24 erzak sandığı, sürülebilen arabalar.
+- **Serbest dolaşım**: 900 x 850 metrelik şehir, 24 erzak sandığı, binilebilen arabalar.
 - **Hayatta kalma**: dalga dalga zombi.
+
+Zombiler sürü hâlinde koşar, yanlardan kuşatır, alçak engellerin üstünden aşar. Saldırı müziği tehdit büyüdükçe yükselir. Şehirdeki arabalara bütün modlarda binilebilir.
 
 ## Tuşlar
 
@@ -46,7 +48,8 @@ Silah özelleştirme hikâyede 3. bölümde açılır, serbest dolaşımda ve ha
 | --- | --- |
 | `src/world.js`, `src/city.js` | Hikâye mahallesi ve çevredeki şehir |
 | `src/story.js` | Bölümler, ara sahneler, replikler |
-| `src/roam.js` | Serbest dolaşım, harita, araba sürme |
+| `src/roam.js` | Serbest dolaşım ve harita |
+| `src/car.js` | Arabaya binme, sürüş fiziği, takip kamerası |
 | `src/weapon.js`, `src/ozel.js` | Silahlar, kollar, özelleştirme |
 | `src/zombie.js`, `src/npc.js` | Zombiler ve insanlar |
 | `src/audio.js` | Ses motoru. `GUNS` her silahın ses ayarıdır |
@@ -55,6 +58,7 @@ Silah özelleştirme hikâyede 3. bölümde açılır, serbest dolaşımda ve ha
 - Mahallenin geometrisi değişirse `public/assets/pvs.json` yeniden üretilmeli (`tools/pvs.js`).
 - `tools/bot.js` hikâyeyi baştan sona oynayan deneme botudur.
 - Bir repliği değiştirince sesini `tools/ses/uret.py` ile yeniden üret. Sesi olmayan replik altyazıyla geçer.
+- Saldırı müziği `node tools/ses/savas.mjs cikis.wav`, silah sesleri `tools/ses/silah.py` ile üretilir.
 - Netlik ve hız dengesi `src/main.js` içinde: sahne en çok 0,96 MP, çıktı oranı `OUT`. Işık sayısını oyun sırasında değiştirmek takılma yapar.
 - macOS uygulaması: `npx vite build`, sonra `ELECTRON_DIST=<Electron dist klasörü> zsh tools/app/paket.sh "Hedef.app"`.
 

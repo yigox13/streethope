@@ -4,7 +4,7 @@ import { clamp, damp, rand } from './util.js';
 // Silah özelleştirme: eklentiler, renkler, biriken parçalar ve seçim ekranı.
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), $ = s => document.querySelector(s), KEY = 'hope.silah';
 export const PARTS = {
-  pistol: [['sus', 'Susturucu', 'Atış boğulur, uzaktaki zombiler duymaz.', 25], ['mag', 'Uzatılmış şarjör', '8 yerine 15 mermi alır.', 20], ['dot', 'Kırmızı nokta nişangâh', 'Nişanda daha yakın ve daha isabetli.', 15], ['laz', 'Lazer', 'Kalçadan ateşte mermiler daha az dağılır.', 15]],
+  pistol: [['sus', 'Susturucu', 'Atış boğulur, uzaktaki zombiler duymaz.', 25], ['mag', 'Uzatılmış şarjör', '12 yerine 20 mermi alır.', 20], ['dot', 'Kırmızı nokta nişangâh', 'Nişanda daha yakın ve daha isabetli.', 15], ['laz', 'Lazer', 'Kalçadan ateşte mermiler daha az dağılır.', 15]],
   rifle: [['sus', 'Susturucu', 'Atış boğulur, uzaktaki zombiler duymaz.', 30], ['mag', 'Uzatılmış şarjör', '5 yerine 10 mermi alır.', 20], ['hiz', 'Hızlı mekanizma', 'Atışlar arasında üçte bir daha az beklersin.', 25], ['pad', 'Dipçik yastığı', 'Geri tepme belirgin biçimde azalır.', 15]],
 };
 export const FINISH = [['fab', 'Fabrika', '#8c8f94', null], ['kum', 'Çöl', '#c8a574', [1.9, 1.45, .92]], ['yes', 'Zeytin', '#74834f', [1.05, 1.3, .68]], ['kir', 'Kızıl', '#a8402c', [1.3, .42, .33]], ['gec', 'Gece mavisi', '#43658f', [.6, .95, 1.65]]], FCOST = 10;
@@ -50,7 +50,7 @@ export class Custom {
     const w = this.g.weapon, H = (k, i) => this.has(k, i); for (const k in this.P) { for (const i in this.P[k]) this.P[k][i].visible = H(k, i); const c = FINISH.find(f => f[0] === this.s.fin[k])?.[3]; for (const m of this.mats[k]) c ? m.color.setRGB(...c) : m.color.setRGB(1, 1, 1); }
     w.mod = { pistol: { sus: H('pistol', 'sus'), dot: H('pistol', 'dot'), laz: H('pistol', 'laz') }, rifle: { sus: H('rifle', 'sus'), hiz: H('rifle', 'hiz'), pad: H('rifle', 'pad') } };
     w.muzzle.position.z = H('pistol', 'sus') ? -.3 : -.185; w.rMuzzle.position.z = H('rifle', 'sus') ? -.8 : -.62; w.aimY = H('pistol', 'dot') ? -this.dotY : null;
-    for (const [k, a, b] of [['pistol', 8, 15], ['rifle', 5, 10]]) { const S = w.S[k]; S.mag = H(k, 'mag') ? b : a; if (S.ammo > S.mag) { S.reserve += S.ammo - S.mag; S.ammo = S.mag; } }
+    for (const [k, a, b] of [['pistol', 12, 20], ['rifle', 5, 10]]) { const S = w.S[k]; S.mag = H(k, 'mag') ? b : a; if (S.ammo > S.mag) { S.reserve += S.ammo - S.mag; S.ammo = S.mag; } }
   }
   // Oyun içinde lazer ışını
   laser(dt) {

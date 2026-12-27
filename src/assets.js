@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
-import { simplifyModels } from './simplify.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { simplifyModels, simplifyIndex } from './simplify.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 const B = import.meta.env.BASE_URL + 'assets/';
 export const VEH = ['pickup', 'suv', 'hatch', 'sedan90', 'minivan', 'sedanb', 'sedanm', 'sedans', 'police', 'policesuv', 'ambulance', 'bus', 'van', 'army', 'mrap', 'rusty', 'wreck'];
@@ -29,10 +30,10 @@ export async function loadAssets(onProgress) {
     const fbx = await fl.loadAsync(`${B}chars/${n}/${n}.fbx`), d = `chars/${n}/${p}_`;
     let mesh; fbx.traverse(o => { if (o.isSkinnedMesh) mesh = o; });
     { // aynı malzemenin parçalarını tek çizimde topla
-      const G = mesh.geometry, src = G.index?.array, by = new Map(); for (const q of G.groups) { if (!by.has(q.materialIndex)) by.set(q.materialIndex, []); by.get(q.materialIndex).push(q); } const idx = []; G.clearGroups(); for (const [mi, l] of [...by].sort((a, b) => a[0] - b[0])) { const st = idx.length; for (const q of l) for (let i = q.start; i < q.start + q.count; i++) idx.push(src ? src[i] : i); G.addGroup(st, idx.length - st, mi); } G.setIndex(idx); }
+      const G = mesh.geometry, src = G.index?.array, by = new Map(); for (const q of G.groups) { if (!by.has(q.materialIndex)) by.set(q.materialIndex, []); by.get(q.materialIndex).push(q); } const idx = []; G.clearGroups(); for (const [mi, l] of [...by].sort((a, b) => a[0] - b[0])) { const st = idx.length; for (const q of l) for (let i = q.start; i < q.start + q.count; i++) idx.push(src ? src[i] : i); G.addGroup(st, idx.length - st, mi); } G.setIndex(idx); const gs = G.groups.map(q => ({ ...q })), W = mergeVertices(G, 1e-4); /* FBX her üçgene ayrı köşe yazar: birleştirince köşe yükü dörtte bire iner */ W.clearGroups(); for (const q of gs) W.addGroup(q.start, q.count, q.materialIndex); mesh.geometry = W; await simplifyIndex(W); }
     const names = [].concat(mesh.material).map(m => m.name);
     const img = {};
-    await Promise.all(names.map(async nm => { const k = nm.split('_').pop(); img[k] = { map: await tex(`${d}${k}_color.${k === 'opacity' ? 'png' : 'jpg'}`, true) }; if (k !== 'opacity') { img[k].normalMap = await tex(`${d}${k}_normal.jpg`).catch(() => null); } }));
+    await Promise.all(names.map(async nm => { const k = nm.split('_').pop(); img[k] = { map: await tex(`${d}${k}_color.${k === 'opacity' ? 'png' : 'jpg'}`, true) }; if (k !== 'opacity') { img[k].normalMap = await tex(`${d}${k}_normal.jpg`).catch(() => null); if (/head|body/.test(k) && p !== 'f153') img[k].roughnessMap = await tex(`${d}${k}_rough.jpg`).catch(() => null); } }));
     out.chars[n] = { fbx, mesh, kinds: names.map(x => x.split('_').pop()), img };
   });
   for (const a of ANIMS) jobs.push(async () => {
