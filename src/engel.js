@@ -50,19 +50,19 @@ export class Engel {
   }
   step(dt) {
     const g = this.g, L = [...this.live]; for (const b of L) {
-      const sp = Math.hypot(b.vx, b.vz), air = b.y > groundY(b.x, b.z) + .03, f = air ? .4 : (b.pc ? 7 : 6.2) * dt; if (!air) { const k = sp > f ? 1 - f / sp : 0; b.vx *= k; b.vz *= k; b.w *= Math.exp(-(b.pc ? 3.2 : 3.6) * dt); }
-      b.x += b.vx * dt; b.z += b.vz * dt; b.yaw += b.w * dt; b.vy -= 9.8 * dt; b.y += b.vy * dt; const gy = groundY(b.x, b.z); if (b.y < gy) { b.y = gy; if (b.vy < -1.5) { g.sound.thud(V(b.x, .2, b.z)); b.vy *= -.22; } else b.vy = 0; }
+      const sp = Math.hypot(b.vx, b.vz), air = b.y > groundY(b.x, b.z, b.y) + .03, f = air ? .4 : (b.pc ? 7 : 6.2) * dt; if (!air) { const k = sp > f ? 1 - f / sp : 0; b.vx *= k; b.vz *= k; b.w *= Math.exp(-(b.pc ? 3.2 : 3.6) * dt); }
+      b.x += b.vx * dt; b.z += b.vz * dt; b.yaw += b.w * dt; b.vy -= 9.8 * dt; b.y += b.vy * dt; const gy = groundY(b.x, b.z, b.y); if (b.y < gy) { b.y = gy; if (b.vy < -1.5) { g.sound.thud(V(b.x, .2, b.z)); b.vy *= -.22; } else b.vy = 0; }
       if (b.pc) { const crit = .5; if (b.a > 0 || b.av > 0) { b.av += (b.a < crit ? -9 : 11) * dt; b.a += b.av * dt; if (b.a <= 0) { b.a = 0; b.av = 0; } if (b.a >= Math.PI / 2) { b.a = Math.PI / 2; b.av = b.av > 2 ? -b.av * .2 : 0; } } }
       // duvarlar: ortadan ve iki uçtan daire
       b.pin = false; const [ax, az, fx, fz] = axes(b), r = Math.min(b.hw, b.hl), lg = Math.max(b.hw, b.hl) - r, ux = b.hw > b.hl ? ax : fx, uz = b.hw > b.hl ? az : fz; for (const u of lg > .3 ? [-1, 0, 1] : [0]) { const q = V(b.x + ux * lg * u, 0, b.z + uz * lg * u); for (const o of g.near(q)) { if (o.off || o.own || o.h < .3 || q.x <= o.x0 - r || q.x >= o.x1 + r || q.z <= o.z0 - r || q.z >= o.z1 + r) continue; const A = q.x - o.x0 + r, B = o.x1 + r - q.x, C = q.z - o.z0 + r, D = o.z1 + r - q.z, m = Math.min(A, B, C, D), nx = m === A ? -1 : m === B ? 1 : 0, nz = nx ? 0 : m === C ? -1 : 1; if (m > .02 && b.sit === undefined) { b.sit = m; } const p = Math.max(0, m - (b.sit || 0)); b.x += nx * p; b.z += nz * p; const vn = b.vx * nx + b.vz * nz; if (vn < 0) { b.vx -= nx * vn * 1.2; b.vz -= nz * vn * 1.2; b.w *= .7; b.pin = true; } } } b.sit ??= 0;
       // komşu parçalar ve araçlar
       if (sp > .6) for (const t of this.near) { if (t === b.t || t.drv || t.lock) continue; const d = Math.hypot(t.x - b.x, t.z - b.z); if (d > 7) continue; const o = this.body(t); if (d > Math.hypot(b.hw, b.hl) + Math.hypot(o.hw, o.hl)) continue; const h = sat(b, o); if (!h) continue; const v0 = [o.vx, o.vz]; this.hit(b, o, h, .1, false, false); const dv = Math.hypot(o.vx - v0[0], o.vz - v0[1]); if (dv > .4) { this.wake(o); this.tip(o, dv, h.nx, h.nz); if (dv > 2) this.crash(o, dv * .6, h); } }
       if (sp > 5) for (const z of g.zombies) if (z.alive && Math.hypot(z.pos.x - b.x, z.pos.z - b.z) < Math.max(.9, b.hw)) { z.hp = 0; z.die(V(b.vx, 2, b.vz).normalize(), 'Spine1', sp > 9, 1.4); }
-      b.still = Math.hypot(b.vx, b.vz) < .12 && Math.abs(b.w) < .1 && !b.av && b.y <= groundY(b.x, b.z) + .02 && (b.a === 0 || b.a > 1.5) ? b.still + dt : 0; if (b.still > .25) this.sleep(b);
+      b.still = Math.hypot(b.vx, b.vz) < .12 && Math.abs(b.w) < .1 && !b.av && b.y <= groundY(b.x, b.z, b.y) + .02 && (b.a === 0 || b.a > 1.5) ? b.still + dt : 0; if (b.still > .25) this.sleep(b);
     }
   }
   place(b) {
-    b.y = b.pc ? b.y : damp(b.y, groundY(b.x, b.z), 12, 1 / 60); const t = b.t; t.x = b.x; t.z = b.z; t.m.makeTranslation(b.x, b.y, b.z).multiply(T1.makeRotationY(b.yaw)); if (b.a) { const p = b.thick / 2 * b.dir; if (b.alongX) t.m.multiply(T2.makeTranslation(0, 0, p)).multiply(T1.makeRotationX(b.a * b.dir)).multiply(T3.makeTranslation(0, 0, -p)); else t.m.multiply(T2.makeTranslation(p, 0, 0)).multiply(T1.makeRotationZ(-b.a * b.dir)).multiply(T3.makeTranslation(-p, 0, 0)); }
+    b.y = b.pc ? b.y : damp(b.y, groundY(b.x, b.z, b.y), 12, 1 / 60); const t = b.t; t.x = b.x; t.z = b.z; t.m.makeTranslation(b.x, b.y, b.z).multiply(T1.makeRotationY(b.yaw)); if (b.a) { const p = b.thick / 2 * b.dir; if (b.alongX) t.m.multiply(T2.makeTranslation(0, 0, p)).multiply(T1.makeRotationX(b.a * b.dir)).multiply(T3.makeTranslation(0, 0, -p)); else t.m.multiply(T2.makeTranslation(p, 0, 0)).multiply(T1.makeRotationZ(-b.a * b.dir)).multiply(T3.makeTranslation(-p, 0, 0)); }
     if (b.rx || b.rz) t.m.multiply(T1.makeRotationFromEuler(new THREE.Euler(b.rx, 0, b.rz, 'YXZ'))); t.m.scale(b.s);
   }
   sleep(b) { this.live.delete(b); b.vx = b.vz = b.vy = b.w = 0; this.place(b); this.box(b); this.dirty = true; }

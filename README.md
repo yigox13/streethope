@@ -19,8 +19,8 @@ Sonra http://localhost:5188 adresini güncel bir tarayıcıyla aç (Safari 27 ve
 
 ## Modlar
 
-- **Hikâye**: sinematik giriş, beş bölüm, final. Bütün konuşmalar Türkçe seslendirilir.
-- **Serbest dolaşım**: 900 x 850 metrelik şehir, 24 erzak sandığı, binilebilen arabalar, içine girilip aranabilen binden fazla oda.
+- **Hikâye**: sinematik giriş, on bölüm, iki final. Hope Caddesi'nden Los Angeles Nehri'ndeki kampa, oradan şehir merkezindeki kuleye ve iskeleye uzanır. Bütün konuşmalar Türkçe seslendirilir.
+- **Serbest dolaşım**: 1090 x 870 metrelik şehir, Los Angeles Nehri kanalı ve hayatta kalanların kampı, 24 erzak sandığı, binilebilen arabalar, içine girilip aranabilen binden fazla oda.
 - **Hayatta kalma**: dalga dalga zombi.
 
 Zombiler sürü hâlinde koşar, yanlardan kuşatır, alçak engellerin üstünden aşar. Saldırı müziği tehdit büyüdükçe yükselir. Şehirdeki arabalara bütün modlarda binilebilir.
@@ -47,6 +47,7 @@ Silah özelleştirme hikâyede 3. bölümde açılır, serbest dolaşımda ve ha
 | Yer | İçerik |
 | --- | --- |
 | `src/world.js`, `src/city.js` | Hikâye mahallesi ve çevredeki şehir |
+| `src/nehir.js`, `src/tekne.js` | Los Angeles Nehri, köprü, demiryolu, kamp; balıkçı teknesi |
 | `src/icmekan.js`, `src/kapi.js` | Oda türleri ve eşyalar; hazır bina modellerine kapı açma |
 | `src/ic.js` | Odalarda bekleyen zombiler ve arama |
 | `src/story.js` | Bölümler, ara sahneler, replikler |
