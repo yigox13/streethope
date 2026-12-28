@@ -47,6 +47,7 @@ Silah özelleştirme hikâyede 3. bölümde açılır, serbest dolaşımda ve ha
 | Yer | İçerik |
 | --- | --- |
 | `src/world.js`, `src/city.js` | Hikâye mahallesi ve çevredeki şehir |
+| `src/icmekan.js`, `src/kapi.js` | Oda türleri ve eşyalar; hazır bina modellerine kapı açma |
 | `src/story.js` | Bölümler, ara sahneler, replikler |
 | `src/roam.js` | Serbest dolaşım ve harita |
 | `src/car.js` | Arabaya binme, sürüş fiziği, takip kamerası |
@@ -56,6 +57,7 @@ Silah özelleştirme hikâyede 3. bölümde açılır, serbest dolaşımda ve ha
 | `src/post.js` | Görüntü zinciri: ortam gölgesi, parlama, zamansal biriktirme ile büyütme |
 
 - Mahallenin geometrisi değişirse `public/assets/pvs.json` yeniden üretilmeli (`tools/pvs.js`).
+- `public/assets/mobilya.glb` dosyasını `tools/optimize-mobilya.mjs` üretir.
 - `tools/bot.js` hikâyeyi baştan sona oynayan deneme botudur.
 - Bir repliği değiştirince sesini `tools/ses/uret.py` ile yeniden üret. Sesi olmayan replik altyazıyla geçer.
 - Saldırı müziği `node tools/ses/savas.mjs cikis.wav`, silah sesleri `tools/ses/silah.py` ile üretilir.
