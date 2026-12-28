@@ -12,7 +12,7 @@ export class Post {
     this.sets = LEVELS.map(() => { const main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), ao = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }); main.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); return { main, ldr: new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }), ao, ao2: ao.clone(), mips: [0, 1, 2, 3, 4].map(() => new THREE.WebGLRenderTarget(4, 4, o)) }; });
     this.lv = 0; Object.assign(this, this.sets[0]); const gl = renderer.getContext(); this.ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'); this.gpu = 0; this.qn = 0;
     this.aoM = quad(`varying vec2 vUv;uniform sampler2D d;uniform mat4 ip,p;uniform vec2 px;
-      vec3 P(vec2 u){vec4 q=ip*vec4(vec3(u,texture2D(d,u).r)*2.-1.,1.);return q.xyz/q.w;}
+      vec3 P(vec2 u){u=(floor(u/px)+.5)*px;/* derinlik pikselin ortasında okunur: eğik duvarda çizgi oluşmaz */vec4 q=ip*vec4(vec3(u,texture2D(d,u).r)*2.-1.,1.);return q.xyz/q.w;}
       void main(){float z=texture2D(d,vUv).r;if(z>=1.||z<.1){gl_FragColor=vec4(1.);return;}
       vec3 c=P(vUv);vec3 l=c-P(vUv-vec2(px.x,0.)),r=P(vUv+vec2(px.x,0.))-c,b=c-P(vUv-vec2(0.,px.y)),t=P(vUv+vec2(0.,px.y))-c;
       vec3 n=normalize(cross(abs(l.z)<abs(r.z)?l:r,abs(b.z)<abs(t.z)?b:t));
