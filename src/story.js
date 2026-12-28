@@ -54,7 +54,7 @@ export class Story {
   stop() { this.id++; this.reset(); }
   reset() {
     const g = this.g; g.cars?.exit(true); this.w = []; this.acts = []; this.marks = []; this.shotFn = null; this.loose = false; this.voT = 0; this.tick = null; this.cine = this.skip = false; for (const p of this.props) g.scene.remove(p); this.props = []; for (const n of [...g.npcs]) n.dispose(); this.maya = this.elif = this.cem = null; g.clearZ(); g.pop = 0; g.toSpawn = 0; g.dirT = 40; g.sound.silence(); g.sound.fight(0, .5); this.heli = null; g.mood('gun'); g.cine2 = 0;
-    const G = g.world.gate; G.col.off = false; G.objs.forEach((o, i) => { o.position.set(0, 0, 0); }); g.flow.build(); for (const l of g.lights) l.intensity = 0; $('#subs').style.opacity = $('#card').style.opacity = $('#goalbox').style.opacity = $('#act').style.opacity = 0; $('#fade').style.transition = 'none'; $('#fade').style.opacity = 0; this.generator(); 
+    const G = g.world.gate; G.col.off = false; G.objs.forEach((o, i) => { o.position.set(0, 0, 0); }); g.engel.reset(); for (const l of g.lights) l.intensity = 0; $('#subs').style.opacity = $('#card').style.opacity = $('#goalbox').style.opacity = $('#act').style.opacity = 0; $('#fade').style.transition = 'none'; $('#fade').style.opacity = 0; this.generator(); 
   }
   generator() { const p = this.g.world.spots.generator; this.gen = this.prop('generator', p.x, 0, p.z, .3, 1.25, false); }
   // Bölüm başı durumu: konum, silahlar, Maya

@@ -249,27 +249,30 @@ export function buildWorld(scene, A, sun) {
     const S3 = typeof sc === 'number' ? [sc, sc, sc] : sc, W = DIM[k].x * S3[0] * .92, Ln = DIM[k].z * S3[2] * .97, H = DIM[k].y * S3[1], c = Math.cos(ry), s = Math.sin(ry), al = Math.min(Math.abs(c), Math.abs(s));
     if (al < .12) col(x, z, W * Math.abs(c) + Ln * Math.abs(s), Ln * Math.abs(c) + W * Math.abs(s), H * .85); else { const n = Math.ceil(Ln / W), e = W * (1 + al * .35); for (let i = 0; i < n; i++) { const t = (i + .5) / n * (Ln - W * .4) - (Ln - W * .4) / 2; col(x + s * t, z + c * t, e, e, H * .85); } } me.cols = colliders.slice(n0);
   };
+  // Arabayla itilen parçalar: çizim city.js'te, hareket engel.js'te
+  const barikat = { duvar: [], kilit: [], arala: [] }, PD = {}, piece = (k, x, z, r, sc = 1) => { const d = PD[k] ??= new THREE.Box3().setFromObject(S[k]).getSize(new THREE.Vector3()), me = { k, x, z, tint: new THREE.Color(0xffffff), m: M4(x, groundY(x, z), z, r, sc) }, a = Math.abs(Math.cos(r)), b = Math.abs(Math.sin(r)), n0 = colliders.length; col(x, z, (d.x * a + d.z * b) * sc, (d.x * b + d.z * a) * sc, d.y * sc * .95); me.cols = colliders.slice(n0); coreCars.push(me); return me; };
+  const duvar = (...a) => { col(...a); barikat.duvar.push(colliders[colliders.length - 1]); }, kilit = t => { barikat.kilit.push(t); return t; }, son = () => kilit(coreCars[coreCars.length - 1]);
   const civ = ['sedan90', 'suv', 'hatch', 'minivan', 'pickup', 'sedanb', 'sedanm', 'sedans', 'van', 'sedan90', 'minivan', 'rusty'], tn = [0xffffff, 0xd8d2c6, 0xb9b4aa, 0xffffff, 0xcfc4b2]; let cn = 0;
   const anyCar = (x, z, ry) => veh(civ[cn++ % civ.length], x, z, ry, { tint: tn[(R() * tn.length) | 0] });
   veh('sedan90', -5.2, 33, .04); veh('minivan', 5.2, 38, Math.PI - .03); veh('sedans', 3.0, 14, 2.5, { tint: 0xc9c4ba }); veh('pickup', -5.2, 8, .02); veh('wreck', -1.6, -9, -.5); veh('suv', 5.2, -2, Math.PI);
   veh('ambulance', 1.9, 47.6, 2.0); veh('police', -3.1, 24.6, .62); // açılış sahnesi
-  veh('bus', .5, 55, Math.PI / 2 + .1, { sc: [.78, .78, 1] }); col(-2.4, 55.4, 17.6, 3.4, 3.5);
+  veh('bus', .5, 55, Math.PI / 2 + .1, { sc: [.78, .78, 1] }); barikat.arala.push([son(), 4.3, 57, .05]); duvar(-2.4, 55.4, 17.6, 3.4, 3.5);
   const park = (ax, z0, z1, skip = []) => { for (const s of [-1, 1]) for (let z = z0 - rr(3, 7); z > z1 + 3; z -= rr(6.2, 13)) if (R() < .72 && !skip.some(([a, b]) => z < a && z > b)) anyCar(ax + s * rr(5.1, 5.35), z, (s > 0 ? Math.PI : 0) + rr(-.05, .05)); };
   park(0, -44, -104); park(0, -166, -190); park(80, 28, -20); park(80, -44, -104); park(80, -128, -190);
   for (const [k, x, z, r] of [['policesuv', 2.4, -34.6, 1.1], ['hatch', -2.6, -62, .5], ['sedanm', 2.2, -86, 2.8], ['wreck', 82, -24, 1.9], ['rusty', 78, -58, .35], ['suv', 82.4, -84, 2.7], ['sedanb', 26, -29, 1.5], ['van', 52, -34, 1.75], ['hatch', 38, -113, 1.2], ['minivan', 58, -118, 1.7], ['police', 77.8, -120, .9], ['sedan90', 81.6, -140, .4], ['wreck', 78, -172, 2.6], ['ambulance', 24, -203, 1.35], ['sedans', 50, -198, 1.8], ['policesuv', 72, -203, .5]]) veh(k, x, z, r);
   // Kapalı uçlar: haritanın kenarı kamyon, otobüs ve bariyerlerle kesilir.
-  const barr = (x, z, r) => { B.addObject(R() < .5 ? S.concrete_road_barrier : S.concrete_road_barrier_02, M4(x, groundY(x, z), z, r + rr(-.09, .09), 1.05)); };
-  CRS.forEach((c, i) => { for (const s of [-1, 1]) { const x = s < 0 ? -25 : 105.5; veh(['bus', 'army', 'bus', 'bus', 'army', 'ambulance'][i * 2 + (s + 1) / 2], x, c + (i % 2 ? 1.5 : -1), s * .1 + (i % 2 ? Math.PI : 0), { sc: ['bus', 'army', 'bus', 'bus', 'army', 'ambulance'][i * 2 + (s + 1) / 2] === 'bus' ? [.78, .78, 1] : 1 }); for (let k = 3; k < 12; k++) barr(x - s * 3.4, c - 9.4 + k * 1.7, Math.PI / 2); col(x - s * 3.4, c + 2.3, .7, 17, 3); } });
+  const barr = (x, z, r) => piece(R() < .5 ? 'concrete_road_barrier' : 'concrete_road_barrier_02', x, z, r + rr(-.09, .09), 1.05);
+  CRS.forEach((c, i) => { for (const s of [-1, 1]) { const x = s < 0 ? -25 : 105.5; veh(['bus', 'army', 'bus', 'bus', 'army', 'ambulance'][i * 2 + (s + 1) / 2], x - s * 1.2, c - 4.3, s * (Math.PI / 2 - .16) + (i % 2 ? Math.PI : 0), { sc: ['bus', 'army', 'bus', 'bus', 'army', 'ambulance'][i * 2 + (s + 1) / 2] === 'bus' ? [.78, .78, 1] : 1 }); for (let k = 3; k < 12; k++) barr(x - s * (k < 5 ? 8.6 : 3.4), c - 9.4 + k * 1.7, Math.PI / 2); } });
   // Hope St üstündeki ordu barikatı: hastaneye doğrudan yol kapalı
-  veh('army', -5.6, -146, 1.35); veh('mrap', 1.2, -148.4, 1.75); veh('bus', 6.6, -152.5, .25, { sc: [.78, .78, 1] }); for (let i = 0; i < 13; i++) barr(-10 + i * 1.67, -142, 0); for (const x of [-9, -6.2, 3.2, 6.1]) B.addObject(S.sandbag, M4(x, groundY(x, -140.8), -140.8, rr(-.1, .1))); col(0, -142, 24, 2.4, 4); col(0, -147, 24, 4, 4);
+  veh('army', -5.6, -146, 1.35); son(); veh('mrap', 1.2, -148.4, 1.75); barikat.arala.push([son(), -2.6, -150.6, 1.35]); veh('bus', 6.6, -152.5, .25, { sc: [.78, .78, 1] }); barikat.arala.push([son(), 8.2, -153.5, .06]); for (let i = 0; i < 13; i++) kilit(barr(-10 + i * 1.67, -142, 0)); for (const x of [-9, -6.2, 3.2, 6.1]) kilit(piece('sandbag', x, -140.8, rr(-.1, .1))); duvar(0, -142, 24, 2.4, 4); duvar(0, -147, 24, 4, 4);
   // Hastane kapısı: tel örgü, kum torbaları, zırhlı araçlar
   const fence = S.modular_chainlink_fence.children, fp = fence.find(c => c.name.endsWith('fence_double')), post = fence.find(c => c.name.endsWith('fence_post')), gate = { objs: [], open: 0 };
   const panel = (x, z) => B.addObject(fp, M4(x + 1, groundY(x, z) + .02, z).multiply(M4(1, 0, 0))), fpost = (x, z) => B.addObject(post, M4(x, groundY(x, z) + .02, z).multiply(M4(1, 0, 1)));
   for (let x = -29; x < 45; x += 2) if (x < -5 || x >= 5) panel(x, -211.4); for (let x = -29; x <= 45; x += 2) if (x <= -5 || x >= 5) fpost(x, -211.4); col(-17, -211.4, 24, .5, 3); col(25, -211.4, 40, .5, 3);
   for (const s of [-1, 1]) { const h = new THREE.Group(); for (const k of [0, 1]) { const o = fp.clone(true); o.position.set(0, 0, 0); const q = new THREE.Group(); q.add(o); o.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(o), c = bb.getCenter(new THREE.Vector3()); o.position.set(-c.x, -bb.min.y, -c.z); q.position.set(s * (1.2 + k * 2.35), CURB, -211.4); q.scale.x = 2.35 / (bb.max.x - bb.min.x); h.add(q); } h.traverse(o => { o.castShadow = true; o.receiveShadow = true; }); scene.add(h); gate.objs.push(h); }
   gate.col = { x0: -5, x1: 5, z0: -211.7, z1: -211.1, h: 3 }; colliders.push(gate.col);
-  for (const [x, z, r] of [[-7.6, -208.6, .1], [7.6, -208.6, -.1], [10.3, -208.8, 0], [-10.4, -208.8, 0], [12.4, -206.6, 1.4]]) { B.addObject(S.sandbag, M4(x, groundY(x, z), z, r)); col(x, z, r > 1 ? .8 : 2.5, r > 1 ? 2.5 : .8, 1.1); }
-  veh('mrap', -13, -203, 1.25); veh('army', 13.5, -196.4, 1.62); for (const [x, z, r] of [[-3.4, -193, .1], [3.6, -193.6, -.2], [74, -193.4, .1], [85, -193, -.1], [66, -196, 1.5], [-2, -122, .2], [31, -196, 1.4]]) { B.addObject(S.barricade, M4(x, groundY(x, z), z, r)); col(x, z, r > 1 ? .5 : 1.7, r > 1 ? 1.7 : .5, 1.05); }
+  for (const [x, z, r] of [[-7.6, -208.6, .1], [7.6, -208.6, -.1], [10.3, -208.8, 0], [-10.4, -208.8, 0], [12.4, -206.6, 1.4]]) piece('sandbag', x, z, r);
+  veh('mrap', -13, -203, 1.25); veh('army', 13.5, -196.4, 1.62); for (const [x, z, r] of [[-3.4, -193, .1], [3.6, -193.6, -.2], [74, -193.4, .1], [85, -193, -.1], [66, -196, 1.5], [-2, -122, .2], [31, -196, 1.4]]) piece('barricade', x, z, r);
   for (const [x, z, r] of [[-14, -222, .4], [-17, -229, 1.2], [32, -219, 2], [27, -241, .2], [-8, -241.5, 1.5]]) { B.addObject(S.gurney, M4(x, CURB, z, r)); col(x, z, 1.4, 1.6, 1); } veh('ambulance', -9.5, -236, .5); veh('ambulance', 36, -230, 2.7);
   spots.generator = new THREE.Vector3(6.6, 0, -205.6); spots.pad = new THREE.Vector3(17, CURB, -227);
   { const H = decalMat(canvasTex(512, 512, (c, w) => { c.strokeStyle = c.fillStyle = 'rgba(232,226,210,.85)'; c.lineWidth = 16; c.beginPath(); c.arc(256, 256, 230, 0, 7); c.stroke(); c.font = '900 300px Arial'; c.textAlign = 'center'; c.fillText('H', 256, 362); noise(c, w, w, 20, .3); })); B.add(plane, M4(17, CURB + .012, -227, 0, 13), H, { shadow: false }); }
@@ -342,7 +345,7 @@ export function buildWorld(scene, A, sun) {
   // kurumuş kan izleri
   const bl = decalMat(canvasTex(512, 512, (c, w) => { for (let i = 0; i < 130; i++) { const a = R() * 7, d = R() * R() * w * .45, r = (1 - d / w * 2) * 42 * R() + 2; c.fillStyle = `rgba(${40 + R() * 25},${5 + R() * 5},4,.8)`; c.beginPath(); c.arc(w / 2 + Math.cos(a) * d, w / 2 + Math.sin(a) * d, r, 0, 7); c.fill(); } }), { roughness: .6 }); for (const [x, z, s] of [[-2, 38, 2], [3.4, 13.6, 2.6], [-8.5, 18, 1.6], [0, -7, 2.4], [8.4, -1, 1.7], [-4, -30, 3], [2, -50, 2.4], [-9, 33, 1.5], [1, -84, 2.6], [77, -12, 2.4], [83, -60, 2.8], [79, -96, 2], [44, -33, 2.5], [30, -114, 2.8], [82, -150, 2.6], [77, -180, 2.2], [20, -200, 3], [3, -205, 2.4], [-3, -128, 2.6]]) B.add(plane, M4(x, groundY(x, z) + .012, z, rr(0, 6), s), bl, { shadow: false });
 
-  for (const x of [-25.5, 41.5]) { for (let k = 0; k < 4; k++) barr(x - 2.6 + k * 1.7, -245.4, 0); col(x, -245.4, 7.2, .8, 3); }
+  for (const x of [-25.5, 41.5]) { for (let k = 0; k < 4; k++) kilit(barr(x - 2.6 + k * 1.7, -245.4, 0)); duvar(x, -245.4, 7.2, .8, 3); }
   const solids = B.build(scene), meshes = B.meshes;
   // ---------- çevredeki şehir ----------
   const avg = {}; for (const n in walls) { const c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d'); x.drawImage(A.tex[n].map.image, 0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; avg[n] = new THREE.Color().setRGB(d[0] / 255, d[1] / 255, d[2] / 255, THREE.SRGBColorSpace); }
@@ -359,7 +362,7 @@ export function buildWorld(scene, A, sun) {
   const seaM = std({ color: 0x0e2a33, roughness: .12, metalness: .1, normalMap: seaN, normalScale: new THREE.Vector2(.5, .5), envMapIntensity: 1.1 }); seaM.onBeforeCompile = s => { s.uniforms.uT = windU; s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvNormalMapUv=(position.xz)/22.+vec2(uT*.03,uT*.012);'); };
   const ctx = { Batcher, col, colliders, proto, protoSpecs, walkM, ground, rdM, xw, jm, jg, grassM, sandM, woodM, seaM, parts, farParts, sun, coreCars, coreBuildings: coreB.map(b => ({ ...b, c: avgOf(b.wall, b.tint), st: stOf(b.style) })) };
   const city = buildCity(scene, A, ctx); deck = ctx.deck; solids.push(...city.solids);
-  return { solids, city, meshes, cull: culler(meshes), colliders, wind: windU, winU, gate, rooms, spots, fires };
+  return { solids, city, meshes, cull: culler(meshes), colliders, wind: windU, winU, gate, rooms, spots, fires, barikat };
 }
 
 // Görünürlük tablosu: tools/pvs.js her 8 metrelik hücreden hangi parçaların göründüğünü önceden hesaplar.
