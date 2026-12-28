@@ -20,7 +20,7 @@ Sonra http://localhost:5188 adresini güncel bir tarayıcıyla aç (Safari 27 ve
 ## Modlar
 
 - **Hikâye**: sinematik giriş, beş bölüm, final. Bütün konuşmalar Türkçe seslendirilir.
-- **Serbest dolaşım**: 900 x 850 metrelik şehir, 24 erzak sandığı, binilebilen arabalar.
+- **Serbest dolaşım**: 900 x 850 metrelik şehir, 24 erzak sandığı, binilebilen arabalar, içine girilip aranabilen binden fazla oda.
 - **Hayatta kalma**: dalga dalga zombi.
 
 Zombiler sürü hâlinde koşar, yanlardan kuşatır, alçak engellerin üstünden aşar. Saldırı müziği tehdit büyüdükçe yükselir. Şehirdeki arabalara bütün modlarda binilebilir.
@@ -48,6 +48,7 @@ Silah özelleştirme hikâyede 3. bölümde açılır, serbest dolaşımda ve ha
 | --- | --- |
 | `src/world.js`, `src/city.js` | Hikâye mahallesi ve çevredeki şehir |
 | `src/icmekan.js`, `src/kapi.js` | Oda türleri ve eşyalar; hazır bina modellerine kapı açma |
+| `src/ic.js` | Odalarda bekleyen zombiler ve arama |
 | `src/story.js` | Bölümler, ara sahneler, replikler |
 | `src/roam.js` | Serbest dolaşım ve harita |
 | `src/car.js` | Arabaya binme, sürüş fiziği, takip kamerası |
