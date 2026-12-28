@@ -2,7 +2,7 @@
 
 | Kaynak | Lisans | Kullanıldığı yer |
 | --- | --- | --- |
-| [Poly Haven](https://polyhaven.com) | CC0 | Tabanca, tüfek, bina parçaları, sokak eşyaları, yüzey dokuları, gökyüzü ve iç mekân fotoğrafları |
+| [Poly Haven](https://polyhaven.com) | CC0 | Tabanca, tüfek, bina parçaları, sokak eşyaları, 25 mobilya ve iç mekân eşyası (sadeleştirildi), yüzey dokuları, gökyüzü ve iç mekân fotoğrafları |
 | [mint.gg](https://mint.gg/free-3d-models) | CC0 | Arabalar, gökdelenler, evler, sanayi yapıları, iskele, dönme dolap (sadeleştirildi) |
 | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) | [MIT](lisanslar/Microsoft-Rocketbox-MIT.txt), © Microsoft Corporation | Karakterler ve animasyonlar. Zombi görünümü oyun içinde eklendi |
 | [Zombies Sound Pack](https://opengameart.org/content/zombies-sound-pack) | CC0 | Zombi sesleri |

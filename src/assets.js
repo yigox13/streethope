@@ -45,6 +45,7 @@ export async function loadAssets(onProgress) {
     out.anims[a] = clip;
   });
   out.city = {}; for (const m of CITY) jobs.push(async () => { const s = (await gl.loadAsync(`${B}sehir/${m}.glb`)).scene, n = s.getObjectByName('yakin'), f = s.getObjectByName('uzak'); n.material.map.anisotropy = 8; n.material.userData.surface = 'stone'; n.geometry.computeBoundingBox(); out.city[m] = { near: n.geometry, far: f.geometry, mat: n.material }; });
+  out.mob = {}; jobs.push(async () => { const s = (await gl.loadAsync(`${B}mobilya.glb`)).scene; let mat; s.traverse(o => { if (!o.isMesh) return; mat ??= o.material; o.material = mat; out.mob[o.name] = o; }); mat.map.anisotropy = 4; mat.name = 'mobilya'; mat.userData.surface = 'wood'; });
   jobs.push(async () => { out.interiors = await tex('textures/interiors.jpg', true); });
   jobs.push(async () => { out.sky = await new HDRLoader().setDataType(THREE.FloatType).loadAsync(B + 'hdri/sky.hdr'); });
   let done = 0; await Promise.all(jobs.map(j => j().then(() => onProgress(++done / jobs.length))));

@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import { NPC } from './npc.js';
 import { Zombie } from './zombie.js';
 import { groundY } from './world.js';
+import { tekne } from './tekne.js';
 import { clamp, lerp, smooth, rand } from './util.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), $ = s => document.querySelector(s);
-export const CHAPTERS = ['Son çağrı', 'Hope Caddesi', 'Farmacia', 'Yakıt ve akım', 'Kapı', 'Tek koltuk'];
-const INK = { Cem: '#cfe0ee', Maya: '#f0c987', Elif: '#f3b7b0', Telsiz: '#b9c7a5', Yayın: '#b9c7a5' };
+export const CHAPTERS = ['Son çağrı', 'Hope Caddesi', 'Farmacia', 'Yakıt ve akım', 'Kapı', 'Tek koltuk', 'Nehir', 'Nehir Kampı', 'Kule', 'İskele'];
+const INK = { Cem: '#cfe0ee', Maya: '#f0c987', Elif: '#f3b7b0', Telsiz: '#b9c7a5', Yayın: '#b9c7a5', Nehir: '#a9d3c4', Deniz: '#a9d3c4', Kaan: '#c3cbdc', Yusuf: '#dcc199' };
 
 export class Story {
-  constructor(g) { this.g = g; this.w = []; this.acts = []; this.id = 0; this.marks = []; this.props = []; this.cine = false; }
+  constructor(g) { this.g = g; this.w = []; this.acts = []; this.id = 0; this.marks = []; this.props = []; this.cine = false; this.kisi = {}; this.gecici = []; }
   // ---------- zaman ve bekleme ----------
   until(f) { return new Promise(r => this.w.push({ f, r })); }
   wait(t) { let e = 0; return this.until(dt => (e += dt) >= t || (this.cine && this.skip)); }
@@ -20,8 +21,8 @@ export class Story {
   }
   // ---------- metin ----------
   async say(who, text, t = 1.1 + text.length * .058, npc) {
-    const s = $('#subs'), S = this.g.sound; s.innerHTML = ''; if (who) { const b = document.createElement('b'); b.textContent = who; b.style.color = INK[who] || '#fff'; s.append(b); } s.append(text); s.style.opacity = 1; const n = npc || (who === 'Maya' ? this.maya : who === 'Elif' ? this.elif : who === 'Cem' ? this.cem : null);
-    const v = this.cine && this.skip ? null : S.talk(text, n && !this.cine ? n.pos : null); if (v) t = v.d + (this.cine ? .3 : .45); this.subT = t + .15; this.voT = t; n?.say(v ? v.d : t * .9, v?.env); if (who === 'Telsiz') S.static(v ? t : Math.min(t, 1.2), v ? .02 : .05); await this.wait(t);
+    const s = $('#subs'), S = this.g.sound; s.innerHTML = ''; if (who) { const b = document.createElement('b'); b.textContent = who; b.style.color = INK[who] || '#fff'; s.append(b); } s.append(text); s.style.opacity = 1; const n = npc || this.kisi[who] || (who === 'Maya' ? this.maya : who === 'Elif' ? this.elif : who === 'Cem' ? this.cem : null);
+    const v = this.cine && this.skip ? null : S.talk(text, n && !this.cine ? n.pos : null); if (v) t = v.d + (this.cine ? .3 : .45); this.subT = t + .15; this.voT = t; n?.say(v ? v.d : t * .9, v?.env); if (who === 'Telsiz' || who === 'Nehir') S.static(v ? t : Math.min(t, 1.2), v ? .02 : .05); await this.wait(t);
   }
   title(a, b, t = 4) { $('#cardA').textContent = a; $('#cardB').textContent = b; $('#card').style.opacity = 1; let e = 0; this.until(dt => (e += dt) > t || (this.cine && this.skip)).then(() => { $('#card').style.opacity = 0; }); return this.wait(t); }
   goal(t, marks = []) { $('#goal').textContent = t; $('#goalbox').style.opacity = t ? 1 : 0; this.marks = [].concat(marks); if (t) this.g.sound.click(0, 900, .3); }
@@ -29,7 +30,7 @@ export class Story {
   // ---------- etkileşim ----------
   act(pos, label, { hold = 0, r = 2.3 } = {}) { return new Promise(res => this.acts.push({ pos, label, hold, r, res, k: 0 })); }
   interact(dt) {
-    const g = this.g, p = g.player; if (p.car) { $('#act').style.opacity = 0; return; } let best = null, bd = 9; if (g.state === 'play' && !p.dead) for (const a of this.acts) { const d = Math.hypot(a.pos.x - p.pos.x, a.pos.z - p.pos.z); if (d < a.r && d < bd) { const f = V(-Math.sin(p.yaw), 0, -Math.cos(p.yaw)), q = a.pos.clone().sub(p.pos).setY(0).normalize(); if (d < 1 || q.dot(f) > .35) { bd = d; best = a; } } }
+    const g = this.g, p = g.player; if (p.car) { $('#act').style.opacity = 0; return; } let best = null, bd = 9; if (g.state === 'play' && !p.dead) for (const a of this.acts) { const d = Math.hypot(a.pos.x - p.pos.x, a.pos.z - p.pos.z); if (d < a.r && d + (a.ikinci ? 5 : 0) < bd && Math.abs(a.pos.y - p.pos.y) < 2.4) { const f = V(-Math.sin(p.yaw), 0, -Math.cos(p.yaw)), q = a.pos.clone().sub(p.pos).setY(0).normalize(); if (d < 1 || q.dot(f) > .35) { bd = d + (a.ikinci ? 5 : 0); best = a; } } }
     for (const a of this.acts) if (a !== best) a.k = 0; const e = $('#act'); if (!best) { const c = g.cars.near && g.state === 'play' && !p.dead; e.style.opacity = c ? 1 : 0; if (c) { $('#actT').textContent = 'Arabaya bin'; $('#actB').style.width = 0; } return; } e.style.opacity = 1; $('#actT').textContent = best.label; if (g.keys.KeyE) best.k += dt; else best.k = Math.max(0, best.k - dt * 2); $('#actB').style.width = best.hold ? clamp(best.k / best.hold, 0, 1) * 100 + '%' : 0;
     if (best.k > best.hold) { this.acts.splice(this.acts.indexOf(best), 1); g.keys.KeyE = false; g.sound.click(0, 1500, .5); best.res(); }
   }
@@ -47,14 +48,14 @@ export class Story {
 
   // ---------- akış ----------
   async run(ch) {
-    const g = this.g, id = ++this.id; this.reset(); this.ch = ch; const s = [this.c0, this.c1, this.c2, this.c3, this.c4, this.c5];
+    const g = this.g, id = ++this.id; this.reset(); this.ch = ch; const s = [this.c0, this.c1, this.c2, this.c3, this.c4, this.c5, this.c6, this.c7, this.c8, this.c9];
     for (let i = ch; i < s.length; i++) { this.ch = i; if (i) g.save(i); await s[i].call(this, i === ch); if (id !== this.id) return; }
     g.finish();
   }
   stop() { this.id++; this.reset(); }
   reset() {
-    const g = this.g; g.cars?.exit(true); this.w = []; this.acts = []; this.marks = []; this.shotFn = null; this.loose = false; this.voT = 0; this.tick = null; this.cine = this.skip = false; for (const p of this.props) g.scene.remove(p); this.props = []; for (const n of [...g.npcs]) n.dispose(); this.maya = this.elif = this.cem = null; g.clearZ(); g.pop = 0; g.toSpawn = 0; g.dirT = 40; g.sound.silence(); g.sound.fight(0, .5); this.heli = null; g.mood('gun'); g.cine2 = 0;
-    const G = g.world.gate; G.col.off = false; G.objs.forEach((o, i) => { o.position.set(0, 0, 0); }); g.flow.build(); for (const l of g.lights) l.intensity = 0; $('#subs').style.opacity = $('#card').style.opacity = $('#goalbox').style.opacity = $('#act').style.opacity = 0; $('#fade').style.transition = 'none'; $('#fade').style.opacity = 0; this.generator(); 
+    const g = this.g; g.cars?.exit(true); this.w = []; this.acts = []; this.marks = []; this.shotFn = null; this.loose = false; this.voT = 0; this.tick = null; this.cine = this.skip = false; g.ic?.reset(); for (const p of this.props) g.scene.remove(p); this.props = []; for (const n of [...g.npcs]) n.dispose(); this.maya = this.elif = this.cem = null; this.kisi = {}; if (this.gecici.length) { const C = g.world.colliders, G = new Set(this.gecici); this.gecici = []; let n = 0; for (const o of C) if (!G.has(o)) C[n++] = o; C.length = n; g.regrid(); } g.clearZ(); g.pop = 0; g.toSpawn = 0; g.dirT = 40; g.sound.silence(); g.sound.fight(0, .5); this.heli = null; g.mood('gun'); g.cine2 = 0;
+    const G = g.world.gate; G.col.off = false; G.objs.forEach((o, i) => { o.position.set(0, 0, 0); }); g.engel.reset(); for (const l of g.lights) l.intensity = 0; $('#subs').style.opacity = $('#card').style.opacity = $('#goalbox').style.opacity = $('#act').style.opacity = 0; $('#fade').style.transition = 'none'; $('#fade').style.opacity = 0; this.generator(); 
   }
   generator() { const p = this.g.world.spots.generator; this.gen = this.prop('generator', p.x, 0, p.z, .3, 1.25, false); }
   // Bölüm başı durumu: konum, silahlar, Maya
@@ -118,10 +119,10 @@ export class Story {
   }
   // 4: jeneratör ve kuşatma
   async c4(fresh) {
-    const g = this.g, S = g.sound, G = g.world.spots.generator, gate = g.world.gate; if (fresh) { this.begin(26, -199.5, Math.PI / 2, { rifle: true, maya: true, res: 48, rres: 20 }); g.kits = Math.max(g.kits, 2); this.fade(0, 1); S.music('kesif', .3, 2); } g.pop = 8; this.title('Bölüm 4', CHAPTERS[4], 3.2); this.goal('Jeneratöre akü ve yakıtı tak', V(G.x, 1.2, G.z)); await this.act(G, 'Aküyü bağla, yakıtı doldur', { hold: 4, r: 3 });
+    const g = this.g, S = g.sound, G = g.world.spots.generator, gate = g.world.gate; if (fresh) { this.begin(26, -199.5, Math.PI / 2, { rifle: true, maya: true, res: 48, rres: 20 }); g.kits = Math.max(g.kits, 2); this.fade(0, 1); S.music('kesif', .3, 2); } { const w = g.weapon.S; w.pistol.reserve = Math.max(w.pistol.reserve, 40); w.rifle.reserve = Math.max(w.rifle.reserve, 10); g.kits = Math.max(g.kits, 2); } /* kuşatmaya eli boş girilmez */ this.deneme = fresh ? (this.deneme || 0) + 1 : 0; /* her yenilgide kuşatma biraz hafifler */ g.pop = 8; this.title('Bölüm 4', CHAPTERS[4], 3.2); this.goal('Jeneratöre akü ve yakıtı tak', V(G.x, 1.2, G.z)); await this.act(G, 'Aküyü bağla, yakıtı doldur', { hold: 4, r: 3 });
     const bx = this.prop('ammo_box', 9.2, groundY(9.2, -204.6), -204.6, 1, 1.5), bx2 = this.prop('ammo_box', -7.4, groundY(-7.4, -204.6), -204.6, 1, 1.5); for (const b of [bx, bx2]) this.act(b.position, 'Mermi al').then(() => { this.drop(b); g.weapon.S.pistol.reserve += 40; g.weapon.S.rifle.reserve += 15; S.reload('in'); });
     S.click(0, 700, .8); S.loop('gen', 'engine', { pos: G.clone().setY(1), g: 1.1 }); await this.say('Telsiz', 'Kapıda ışık yandı! Kim var orada?', 2.8); await this.say('Cem', 'Elif? Benim. Kapıyı aç.', 2.2); await this.say('Telsiz', 'Abi! Motorun ısınması bir buçuk dakika sürüyor. Dayan!', 3.6);
-    S.music('gerilim', .5, 1); g.pop = 0; let left = 90; g.fast = .8; this.tick = dt => { if (left <= 0) return; left -= dt; const al = g.zombies.filter(z => z.alive).length; if (al + g.toSpawn < 13 + (90 - left) / 11) g.toSpawn++; $('#goal').textContent = `Kapı açılana kadar dayan: ${Math.max(0, Math.ceil(left))} sn`; }; this.goal('Kapı açılana kadar dayan', V(0, 1.5, -211)); this.say('Maya', 'Işığa geliyorlar. Kum torbalarını kullan!', 2.8); await this.until(() => left <= 0); this.tick = null; g.toSpawn = 0;
+    S.music('gerilim', .5, 1); g.pop = 0; let left = 90; g.fast = .8; this.tick = dt => { if (left <= 0) return; left -= dt; const al = g.zombies.filter(z => z.alive).length; if (al + g.toSpawn < 11 - 2 * Math.min(3, this.deneme) + (90 - left) / 12) g.toSpawn++; $('#goal').textContent = `Kapı açılana kadar dayan: ${Math.max(0, Math.ceil(left))} sn`; }; this.goal('Kapı açılana kadar dayan', V(0, 1.5, -211)); this.say('Maya', 'Işığa geliyorlar. Kum torbalarını kullan!', 2.8); await this.until(() => left <= 0); this.tick = null; g.toSpawn = 0;
     S.play('door', { pos: V(0, 1, -211), g: 1.6 }); let k = 0; await this.until(dt => { k = Math.min(1, k + dt / 2.2); gate.objs[0].position.x = -4.6 * smooth(k); gate.objs[1].position.x = 4.6 * smooth(k); return k >= 1; }); gate.col.off = true; g.flow.build(); this.goal('Avluya gir', V(0, 1.5, -216)); this.say('Maya', 'Açıldı! Koş!', 1.6); await this.until(() => g.player.pos.z < -213.5 && Math.abs(g.player.pos.x) < 30);
   }
   // 5: helikopter ve son
@@ -142,7 +143,100 @@ export class Story {
       this.say('Cem', 'Bu şehirde hâlâ telefonunu bekleyen insanlar var. Benim işim bu.', 4.2); await this.shot({ from: [5.4, 1.6, -220.2], to: [5.2, 1.6, -220.1], look: c, fov: 24, t: 4.4 });
       m.want = -2.9; this.say('Maya', 'Yalnız kalmaz. Söz veriyorum.', 2.6); await this.shot({ from: [4.95, 1.58, -219], to: [4.9, 1.58, -218.8], look: m, fov: 32, t: 2.9 }); e.stay('f_idle_neutral_01'); e.go(14.6, -226.4); await this.shot({ from: [1.4, 1.75, -216.6], to: [1.1, 1.8, -216], look: [10, 1.8, -224], fov: 40, t: 4.6 });
       e.root.visible = false; path([pad.x, pad.y, pad.z], [150, 62, -196], 15, .6, 1.5, .55); c.want = 1.9; c.look = H.position; m.look = H.position; await this.shot({ from: [-.6, 1.3, -214.6], to: [-1.6, 1.5, -213.4], look: [15, 3, -228], look2: [62, 34, -214], fov: 46, t: 8 });
-      this.say('Cem', 'Şimdi ne yapıyoruz?', 2.2); c.want = -.6; await this.shot({ from: [2.4, 1.6, -215.6], to: [2.6, 1.6, -215.8], look: [4.3, 1.55, -218], fov: 38, t: 2.6 }); this.say('Maya', 'Telsiz hâlâ çalışıyor. Birileri arıyor.', 2.8); m.want = -2.4; m.look = c.eye; await this.shot({ from: [2.7, 1.66, -220], to: [2.8, 1.66, -219.9], look: m, fov: 32, t: 2.9 }); c.go(1.5, -205); m.go(3.2, -205.5); await this.shot({ from: [4, 2.2, -224], to: [4, 13, -230], look: [2.5, 1.5, -212], look2: [1, 1, -170], fov: 44, t: 7 }); await this.fade(1, 2.5); await this.title('HOPE STREET', 'Birinci sezonun sonu', 5); await this.title('', 'Modeller: mint.gg, Poly Haven, Microsoft Rocketbox. Sesler: OpenGameArt. Konuşmalar yapay zekâ ile üretildi: Supertonic 3.', 5);
+      this.say('Cem', 'Şimdi ne yapıyoruz?', 2.2); c.want = -.6; await this.shot({ from: [2.4, 1.6, -215.6], to: [2.6, 1.6, -215.8], look: [4.3, 1.55, -218], fov: 38, t: 2.6 }); this.say('Maya', 'Telsiz hâlâ çalışıyor. Birileri arıyor.', 2.8); m.want = -2.4; m.look = c.eye; await this.shot({ from: [2.7, 1.66, -220], to: [2.8, 1.66, -219.9], look: m, fov: 32, t: 2.9 }); c.go(1.5, -205); m.go(3.2, -205.5); await this.shot({ from: [4, 2.2, -224], to: [4, 13, -230], look: [2.5, 1.5, -212], look2: [1, 1, -170], fov: 44, t: 7 }); await this.fade(1, 2.5); await this.title('HOPE STREET', 'Birinci sezonun sonu', 5);
+    }, () => { this.tick = null; });
+  }
+  // ---------- ikinci sezon ----------
+  engelKoy(x0, x1, z0, z1, h, o = {}) { const c = { x0, x1, z0, z1, h, ...o }; this.g.world.colliders.push(c); this.gecici.push(c); this.g.regrid(); return c; }
+  // Sahne değişince temiz başlangıç: silahlar ve erzak korunur, en azı tamamlanır.
+  gec(x, z, yaw, { res = 50, rres = 15, kit = 2, maya = true } = {}) { const g = this.g, w = g.weapon.S, a = Math.max(res, w.pistol.reserve), b = Math.max(rres, w.rifle.reserve), k = Math.max(kit, g.kits), id = this.ch; this.reset(); this.ch = id; $('#fade').style.opacity = 1; this.begin(x, z, yaw, { rifle: true, maya, res: a, rres: b }); g.kits = k; }
+  // Süre boyunca dayanma: zombiler verilen noktaların görünmeyenlerinden gelir.
+  async dayan(sn, metin, isaret, nokta, { taban = 6, adim = 13 } = {}) {
+    const g = this.g; let left = sn, t = 0; g.pop = 0; g.toSpawn = 0; this.goal(metin, isaret); g.sound.music('gerilim', .5, 1);
+    this.tick = dt => { if (left <= 0) return; left -= dt; t -= dt; $('#goal').textContent = `${metin}: ${Math.max(0, Math.ceil(left))} sn`; const al = g.zombies.filter(z => z.alive).length; if (t > 0 || al >= taban - Math.min(3, this.deneme) + (sn - left) / adim) return; t = rand(.35, 1.1);
+      for (let i = 0; i < 12; i++) { const n = nokta[(Math.random() * nokta.length) | 0], x = n[0] + rand(-3, 3), z = n[1] + rand(-3, 3); if (!g.hidden(x, z) || g.cars.clear(V(x, 0, z), .4) === false) continue; g.spawn(x, z, rand() < .72); return; } const c = nokta.sort((a, b) => Math.hypot(b[0] - g.player.pos.x, b[1] - g.player.pos.z) - Math.hypot(a[0] - g.player.pos.x, a[1] - g.player.pos.z))[0]; if (Math.hypot(c[0] - g.player.pos.x, c[1] - g.player.pos.z) > 24) g.spawn(c[0] + rand(-2, 2), c[1] + rand(-2, 2), rand() < .72); };
+    await this.until(() => left <= 0); this.tick = null; g.sound.music('kesif', .3, 3);
+  }
+  mermi(x, z) { const g = this.g, b = this.prop('ammo_box', x, groundY(x, z), z, 1, 1.5); this.act(b.position, 'Mermi al').then(() => { this.drop(b); g.weapon.S.pistol.reserve += 40; g.weapon.S.rifle.reserve += 15; g.sound.reload('in'); }); }
+  // 6: köprü ve kanal
+  async c6(fresh) {
+    const g = this.g, S = g.sound, zB = g.world.spots.nehir.zB; this.deneme = fresh ? (this.deneme || 0) + 1 : 0; this.gec(333, zB - .6, -Math.PI / 2); const m = this.maya; g.mood('gun'); S.music('tema', .32, 2);
+    const bus = this.prop('bus', 450, .15, zB, .3, 1, false), kam = this.prop('army', 456.5, .15, zB + 1, 1.3, 1, false); void bus; void kam; this.engelKoy(446.5, 459.5, zB - 6.8, zB + 6.8, 3.2, { y0: -.4, kopru: 1 });
+    await this.scene(async () => {
+      m.stay(); m.fight = false; m.pos.set(334.4, 0, zB + .9); m.want = -2.2; const c = this.cem = this.npc('Medical_Male_02', 332.6, zB - .4, 1.4); c.look = m.eye; m.look = c.eye; this.fade(0, 2.2); this.title('Ertesi sabah', 'Altıncı Cadde', 4);
+      this.say('Nehir', 'Hope’taki ışık, beni duyuyor musun? Burası Nehir Kampı.'); await this.shot({ from: [296, 11, zB + 3], to: [306, 7, zB + 2], look: [420, 6, zB], fov: 40, t: 5 });
+      this.say('Nehir', 'Işığınızı gece gördük. Altıncı Cadde köprüsünün öbür yakasındayız.'); await this.shot({ from: [404, 8, zB + 26], to: [408, 6.5, zB + 24], look: [450, 3, zB], look2: [500, 3, zB], fov: 46, t: 5 });
+      this.say('Nehir', 'Otuz kişiyiz ve doktorumuz yok. Lütfen.'); await this.shot({ from: [333.9, 1.62, zB + .55], to: [333.8, 1.62, zB + .5], look: c, fov: 34, t: 3.6 });
+      this.say('Maya', 'Otuz kişi. Üç haftadır hiç bu kadar insan görmedim.'); await this.shot({ from: [333.3, 1.6, zB - .35], to: [333.4, 1.6, zB - .25], look: m, fov: 32, t: 4 });
+      this.say('Cem', 'Doktor değilim ama elimden geleni yaparım. Gidelim.'); await this.shot({ from: [334, 1.6, zB + .5], look: c, fov: 27, t: 3.8 });
+    }, () => { this.cem?.dispose(); this.cem = null; m.look = null; m.fight = true; m.follow(); const p = g.player; p.pos.set(333, 0, zB - .8); p.yaw = -Math.PI / 2; p.pitch = 0; $('#fade').style.opacity = 0; });
+    S.music('kesif', .3, 3); g.pop = 10; g.dirT = 45; this.title('Bölüm 6', CHAPTERS[6], 3.2); this.goal('Doğudaki köprüye git', V(416, 1.5, zB)); g.hint('Yandaki arabaya E ile binebilirsin', 6); await this.near(V(418, 0, zB), 14);
+    await this.say('Maya', 'Köprüyü otobüsle kapatmışlar. Kanala inip altından geçeceğiz.'); this.goal('Köprünün yanından kanala in', V(428, -3, zB + 15)); await this.until(() => g.player.pos.y < -2.6);
+    S.music('gerilim', .45, 1); this.say('Nehir', 'Kanalın içi onlarla dolu! Durmayın, karşıya koşun!'); g.pop = 0; this.horde(13 - 2 * Math.min(3, this.deneme), .7); this.goal('Kanalı geç, kampın kapısına çık', V(502, 1.5, zB)); this.near(V(474, 0, zB), 16).then(() => this.say('Maya', 'Yokuşu çık! Kapı rayların hemen arkasında!')); await this.near(V(502, 0, zB), 7);
+  }
+  // 7: kamp
+  async c7(fresh) {
+    const g = this.g, S = g.sound, zB = g.world.spots.nehir.zB; this.deneme = fresh ? (this.deneme || 0) + 1 : 0; this.gec(503, zB, -Math.PI / 2, { res: 60 }); const m = this.maya, K = this.kisi; g.mood('gun'); S.music('tema', .32, 2);
+    const kaan = K.Kaan = this.npc('Military_Male_01', 506.4, zB + 1, -Math.PI / 2, { armed: true }), deniz = K.Deniz = this.npc('Female_Adult_05', 516, zB - 1.6, -Math.PI / 2), yusuf = K.Yusuf = this.npc('Construction_Male_03', 538, zB + 3.4, -2, { idle: 'm_idle_neutral_01' }); kaan.fight = false; this.halk();
+    await this.scene(async () => {
+      m.stay(); m.fight = false; m.pos.set(502.4, .15, zB + 1.7); m.want = Math.PI / 2; const c = this.cem = this.npc('Medical_Male_02', 503, zB - .3, Math.PI / 2); c.look = kaan.eye; m.look = kaan.eye; kaan.aimAt = c.eye; this.fade(0, 1.4);
+      this.say('Kaan', 'Olduğunuz yerde kalın! Isırık var mı?'); await this.shot({ from: [502, 1.7, zB - 1.4], to: [502.3, 1.68, zB - 1.2], look: kaan, fov: 38, t: 3.4 });
+      this.say('Cem', 'Yok. Paramediğim. Telsizden bizi siz çağırdınız.'); await this.shot({ from: [505.3, 1.62, zB + .7], to: [505.1, 1.62, zB + .6], look: c, fov: 30, t: 3.6 }); deniz.go(507.2, zB - .9, true);
+      this.say('Deniz', 'Kaan, indir silahını! Hope’taki ışığı yakan onlar.'); await this.shot({ from: [504.4, 1.62, zB + .5], to: [504.5, 1.62, zB + .4], look: [511, 1.5, zB - 1], look2: [507.4, 1.55, zB - .9], fov: 38, t: 3.8 }); kaan.aimAt = null; deniz.look = c.eye; c.look = deniz.eye; deniz.want = -Math.PI / 2;
+      this.say('Deniz', 'Ben Deniz. Yirmi iki gündür o telsizin başındayım, ilk cevap veren sizsiniz.'); await this.shot({ from: [505.6, 1.58, zB - .3], to: [505.8, 1.58, zB - .4], look: deniz, fov: 32, t: 5.2 });
+      this.say('Maya', 'Dün akşam bir helikopter geçti. Haberiniz var mı?'); await this.shot({ from: [504.2, 1.6, zB + 1.1], look: m, fov: 32, t: 3.4 });
+      this.say('Deniz', 'Var. Ama önce içeri girin, burada durulmaz.'); await this.shot({ from: [505.7, 1.58, zB - .35], look: deniz, fov: 28, t: 3.2 });
+      c.go(514, zB); m.go(513, zB + 1.4); deniz.go(520, zB - 1); await this.shot({ from: [510, 3, zB + 3], to: [514, 9, zB + 6], look: [525, 1.5, zB], look2: [545, 1, zB - 2], fov: 50, t: 6 });
+    }, () => { this.cem?.dispose(); this.cem = null; kaan.aimAt = null; kaan.fight = true; kaan.pos.set(507, .15, zB + 3); kaan.want = -Math.PI / 2; m.look = null; m.fight = true; m.follow(); m.pos.set(511, .15, zB + 1.6); deniz.pos.set(547.6, .15, zB - 23.2); deniz.stay(); deniz.done = null; deniz.look = null; deniz.want = -.7; const p = g.player; p.pos.set(512.5, .15, zB); p.yaw = -Math.PI / 2; p.pitch = 0; $('#fade').style.opacity = 0; });
+    S.music('kesif', .26, 3); this.title('Bölüm 7', CHAPTERS[7], 3.2); const h = this.npc('Male_Adult_01', 520, zB + 22.6, Math.PI, { idle: 'm_crouch_idle' }); this.goal('Çadırdaki yaralıya bak', V(520, 1.4, zB + 22.6)); this.near(V(533, 0, zB), 60).then(() => this.say('Yusuf', 'Hoş geldiniz. Çadırda bir yaralımız var, bacağı kötü.', undefined, yusuf));
+    await this.act(h.pos, 'Yarayı temizle ve sar', { hold: 3, r: 2.6 }); await this.say('Cem', 'Temiz kesik, ısırık değil. Yürüyecek.'); await this.say('Yusuf', 'Eline sağlık evlat. Sana bir borcum var.', undefined, yusuf); g.kits++; g.custom.earn(12); g.hint('Bir ilk yardım çantası ve 12 parça verdiler', 5);
+    const tel = this.prop('vintage_radio_transceiver', 546, .93, zB - 24.6, 0, .9, false); void tel; this.goal('Telsiz çadırında Deniz’i bul', V(546, 1.4, zB - 23)); await this.act(V(546, .15, zB - 23), 'Deniz’le konuş', { r: 3 }); deniz.look = g.player.eye;
+    await this.say('Deniz', 'Helikopterin yakıtı San Diego’ya yetmemiş. Catalina Adası’na inmişler.'); await this.say('Cem', 'Elif yaşıyor mu?'); await this.say('Deniz', 'Bilmiyorum. Bizim telsiz adaya ulaşmıyor. Ama merkezdeki kulenin vericisi ulaşır.');
+    this.mermi(511, zB + 3.2); this.mermi(511, zB - 3.6); S.play('scream', { g: .8 }); await this.say('Kaan', 'Kapıda hareket var! Herkes yerine!'); kaan.pos.y = .15; deniz.look = null; g.mood('aksam');
+    this.say('Yusuf', 'Kapıyı kapatmam bir dakika sürer. Tutun onları!', undefined, yusuf); yusuf.go(513, zB + 8.6, true); await this.dayan(65, 'Kampın kapısını koru', V(508, 1.5, zB), [[500, zB + 34], [500, zB - 34], [488, zB + 30], [488, zB - 30], [486, zB + 4], [504, zB + 42], [504, zB - 42]], { taban: 7, adim: 9 });
+    { const k = g.assets.city.konteyner3; for (const [y, z] of [[.15, -2.8], [.15, 2.8], [2.75, 0]]) { const o = new THREE.Mesh(k.near, k.mat); o.position.set(508, y, zB + z); o.scale.z = 2.15; o.castShadow = o.receiveShadow = true; g.scene.add(o); this.props.push(o); } } this.engelKoy(506.8, 509.2, zB - 5.6, zB + 5.6, 5); S.play('door', { pos: V(508, 1, zB), g: 1.6 }); g.clearZ(); await this.say('Yusuf', 'Kapandı! Kapı tuttu!', undefined, yusuf); await this.say('Kaan', 'Fena değildiniz. Sabah kuleye çıkacaksanız size bir araç veririz.'); await this.say('Maya', 'Elif’i bulacağız Cem. Söz verdim.'); await this.wait(.6); await this.fade(1, 1.6);
+  }
+  // 8: şehir merkezi
+  async c8(fresh) {
+    const g = this.g, S = g.sound, o = g.world.spots.kule, zS = -284.8, D = o.kapi, I = o.loot; this.deneme = fresh ? (this.deneme || 0) + 1 : 0; this.gec(131, zS + 1, Math.PI / 2, { res: 60, rres: 20 }); const m = this.maya; g.mood('gun'); S.music('tema', .3, 2);
+    await this.scene(async () => {
+      this.fade(0, 1.8); this.title('Şehir merkezi', 'Salgının yirmi dördüncü günü', 4); await this.shot({ from: [118, 22, zS + 40], to: [104, 34, zS + 20], look: [40, 40, -392], fov: 46, t: 6 });
+      this.say('Nehir', 'Cem, kulenin lobisinde yayın odası var. Vericiyi oradan açabilirsin.'); await this.shot({ from: [D.x + 7, 3.4, D.z + 25], to: [D.x + 5, 4.4, D.z + 20], look: [D.x, 3, D.z], look2: [D.x, 12, D.z], fov: 50, t: 5.4 });
+    }, () => { $('#fade').style.opacity = 0; });
+    S.music('kesif', .3, 3); g.pop = 15; g.dirT = 40; this.title('Bölüm 8', CHAPTERS[8], 3.2); this.goal('Kuleye git', V(D.x, 1.5, D.z)); this.near(V(D.x, 0, D.z), 60).then(() => this.say('Maya', 'Burada binlerce insan çalışıyordu. Sessiz ol.')); await this.near(V(D.x, 0, D.z), 5); g.pop = 0;
+    const oda = g.ic.rooms.find(r => r.u === o); if (oda) { if (oda.act) g.ic.birak(oda); oda.bitti = true; } this.prop('vintage_radio_transceiver', I.x, I.y + .02, I.z, o.yon, 1, false); const tp = V(I.x, .15, I.z); this.goal('Vericiyi çalıştır', V(I.x, 1, I.z)); await this.act(tp, 'Vericiyi aç', { hold: 3, r: 2.8 }); S.click(0, 700, .8);
+    const bx = this.nokta(o, 3); for (const [x, z] of bx) this.mermi(x, z); await this.say('Cem', 'Catalina, burası Los Angeles. Beni duyan var mı?'); this.say('Maya', 'Yayın bütün mahalleye gidiyor. Geliyorlar!');
+    const s = Math.sin(o.yon), c = Math.cos(o.yon), dis = (a, b) => [D.x + s * a + c * b, D.z + c * a - s * b]; const once = this.dayan(60, 'Yayın bitene kadar dayan', V(D.x, 1.5, D.z), [dis(16, 26), dis(16, -26), dis(22, 34), dis(22, -34), dis(14, 38), dis(14, -38)], { taban: 8, adim: 9 }); this.wait(30).then(() => this.say('Cem', 'Elif, oradaysan cevap ver. Lütfen.')); await once; g.toSpawn = 0;
+    S.music('tema', .4, 2); await this.say('Telsiz', 'Abi? Abi, sen misin?'); await this.say('Cem', 'Elif! Benim. İyi misin?'); await this.say('Telsiz', 'İyiyim. Adada yirmi kişiyiz, burada hiç zombi yok. Ama yakıtımız bitti, geri dönemiyoruz.'); await this.say('Cem', 'O zaman ben gelirim. Bekle beni.'); await this.say('Telsiz', 'Beklerim. Bu sefer hiçbir yere gitmiyorum.');
+    await this.say('Nehir', 'Hepsini duyduk. Yusuf’un iskelede teknesi var. Akşam sizi orada bekliyor.'); await this.clear(1); await this.wait(.5); await this.fade(1, 1.6);
+  }
+  // Odanın içinde kapıya yakın, boş iki nokta
+  nokta(o, k) { const s = Math.sin(o.yon), c = Math.cos(o.yon), L = []; for (const b of [-k, k]) for (const a of [-2, -3, -1.4, -4]) { const x = o.kapi.x + s * a + c * b, z = o.kapi.z + c * a - s * b; if (this.g.cars.clear(V(x, 0, z), .5)) { L.push([x, z]); break; } } return L; }
+  // Kampta yaşayanlar
+  halk() { const g = this.g, zB = g.world.spots.nehir.zB, L = [['Female_Adult_13', 527.7, zB + 9.2, 1.5, 'f_gestic_talk_neutral_02'], ['Male_Adult_08', 530.4, zB + 9.3, -1.5, 'm_idle_neutral_01'], ['Male_Adult_10', 534.4, zB + 3.6, -1.9, 'm_idle_neutral_01'], ['Female_Adult_01', 525.2, zB - 13.4, 2.4, 'f_idle_neutral_01'], ['Medical_Female_01', 529.6, zB - 19, 0, 'f_idle_nervous_01']]; return L.map(([n, x, z, y, idle]) => { const q = this.npc(n, x, z, y, { idle }); q.halk = true; return q; }); }
+  // 9: iskele
+  async c9(fresh) {
+    const g = this.g, S = g.sound, zB = g.world.spots.nehir.zB, T = V(-512, .62, zB + 17.35), BN = V(-512, 1.2, zB + 13.6); this.deneme = fresh ? (this.deneme || 0) + 1 : 0; this.gec(-335, zB + 1, Math.PI / 2, { res: 70, rres: 20, kit: 3 }); const m = this.maya, K = this.kisi; g.mood('aksam'); S.music('tema', .32, 2);
+    const B = tekne(); B.position.copy(T); B.rotation.y = -Math.PI / 2; g.scene.add(B); this.props.push(B); const yusuf = K.Yusuf = this.npc('Construction_Male_03', T.x + 2.6, T.z, Math.PI), kaan = K.Kaan = this.npc('Military_Male_01', -437, zB + 2, Math.PI / 2, { armed: true }); yusuf.zemin = .62; let bt = 0; const sal = dt => { bt += dt; B.rotation.z = Math.sin(bt * .9) * .025; B.position.y = T.y + Math.sin(bt * .7) * .04; };
+    await this.scene(async () => {
+      this.fade(0, 2); this.title('Akşam', 'Santa Monica İskelesi', 4); this.tick = sal; this.say('Nehir', 'Cem, Kaan yolu açık tutuyor. Yusuf motoru hazırlıyor.'); await this.shot({ from: [-384, 16, zB + 40], to: [-396, 12, zB + 34], look: [-462, 5, zB], fov: 44, t: 6 });
+      this.say('Nehir', 'Beni telsizle uyandıran sendin. Şimdi git, kardeşini bul.'); await this.shot({ from: [T.x + 9, 2.4, T.z + 8], to: [T.x + 7, 2, T.z + 7], look: [T.x, 1.3, T.z], fov: 46, t: 5 });
+    }, () => { this.tick = null; $('#fade').style.opacity = 0; });
+    this.tick = sal; S.music('kesif', .3, 3); g.pop = 12; g.dirT = 40; this.title('Bölüm 9', CHAPTERS[9], 3.2); this.goal('İskelede Kaan’la buluş', V(-434, 1.6, zB + 2)); await this.near(V(-434, 0, zB + 2), 9); g.pop = 0; kaan.look = g.player.eye;
+    await this.say('Kaan', 'Geldiniz. Tekne sağ tarafta, ama arkanızdan koca bir sürü geliyor.'); await this.say('Yusuf', 'Motor soğuk! Bana bir dakika verin!'); kaan.look = null; kaan.follow(); this.mermi(-441, zB + 5); this.mermi(-448, zB + 4); this.mermi(-452, zB + 9); S.play('scream', { g: 1 }); S.loop('gen', 'engine', { pos: T.clone().setY(1), g: .8 });
+    { const t0 = this.dayan(70, 'Motor ısınana kadar iskeleyi tut', V(-440, 1.5, zB + 1), [[-404, zB + 12], [-404, zB - 12], [-398, zB + 24], [-398, zB - 24], [-392, zB], [-408, zB + 30], [-408, zB - 30]], { taban: 8, adim: 10 }); const f = this.tick; this.tick = dt => { sal(dt); f(dt); }; this.wait(38).then(() => this.say('Kaan', 'Buradan geçemezler! Ateşe devam!')); await t0; } this.tick = sal;
+    this.goal('Tekneye bin', BN); this.say('Yusuf', 'Çalıştı! Atlayın, haydi!'); S.music('gerilim', .5, 1); this.horde(10, .8); await this.act(V(BN.x, .57, BN.z), 'Tekneye bin', { r: 3.2 }); g.toSpawn = 0;
+    await this.scene(async () => {
+      this.fade(1, .01); g.clearZ(); S.music('tema', .5, 1.5); m.stay(); m.fight = false; m.look = null; const c = this.cem = this.npc('Medical_Male_02', T.x - 1.6, T.z - .35, .6), O = [[c, -2.6, -.55], [m, -3.1, .55], [yusuf, 1.6, 1.25]]; kaan.stay(); kaan.fight = false; kaan.pos.set(BN.x + .6, .57, BN.z + .4); kaan.want = 0; let yol = 0, v = 0, git = false; const P = V();
+      this.tick = dt => { sal(dt); if (git) v = Math.min(5.2, v + dt * .75); yol += v * dt; B.position.x = T.x - yol; B.position.z = T.z + Math.min(4, yol * .09); for (const [n, a, b] of O) { n.zemin = B.position.y; n.pos.set(B.position.x + a, n.zemin, B.position.z + b); } if (v > .5) for (let i = 0; i < 2; i++) { P.set(B.position.x + 5 + rand(0, 1), .4, B.position.z + rand(-1, 1)); g.fx.emit(P.clone(), V(rand(1, 2.5), rand(.2, .7), rand(-1, 1)), { life: rand(.8, 1.6), drag: 1, s0: .3, s1: 1.5, r: .75, g: .78, b: .8, a: .22 }); } };
+      yusuf.want = -Math.PI / 2; c.look = kaan.eye; m.look = kaan.eye; c.want = Math.PI * .85; m.want = Math.PI * .8; await this.wait(.2); this.fade(0, 1.2);
+      this.say('Cem', 'Kaan, sen gelmiyor musun?'); await this.shot({ from: [BN.x - .3, 1.95, BN.z + .3], to: [BN.x - .4, 1.95, BN.z + .4], look: c, fov: 34, t: 2.8 });
+      this.say('Kaan', 'Kampta otuz kişi var. Siz yolu öğrenin, ben onları getiririm.'); await this.shot({ from: [T.x - 1.2, 2.2, T.z - .8], to: [T.x - 1.1, 2.2, T.z - .9], look: kaan, fov: 34, t: 4.6 });
+      let q = 0; const ic = (f, d, bakis, fov, t) => { const F = V(); q = 0; this.shotFn = dt => { q += dt; F.set(B.position.x + f[0] + d[0] * q, f[1] + d[1] * q, B.position.z + f[2] + d[2] * q); g.camera.position.copy(F); g.camera.lookAt(bakis()); if (g.camera.fov !== fov) { g.camera.fov = fov; g.camera.updateProjectionMatrix(); } }; return this.wait(t); };
+      git = true; kaan.want = -1.2; c.want = m.want = -Math.PI / 2; c.look = m.look = null; await this.shot({ from: [BN.x - 2, 2.3, BN.z + .3], to: [BN.x - 3, 2.3, BN.z + .4], look: [T.x - 3, 1.6, T.z], look2: [T.x - 5, 1.5, T.z], fov: 46, t: 2.6 });
+      this.say('Maya', 'Ben hiç adaya gitmedim.'); m.look = c.eye; await ic([-5.1, 2.25, 1.5], [0, 0, -.05], () => m.eye, 34, 3); this.say('Cem', 'Elif sevecek seni.'); c.look = m.eye; await ic([-5, 2.25, -.2], [0, 0, .05], () => c.eye, 34, 2.8);
+      c.look = m.look = null; this.say('Telsiz', 'Abi, ufukta bir ışık görüyorum. O sen misin?'); await ic([-4.9, 2.2, -1.2], [0, 0, .05], () => c.eye, 28, 4.2); this.say('Cem', 'Benim Elif. Geliyorum.'); await ic([-4.6, 2.2, -.95], [0, 0, .04], () => c.eye, 24, 3.2);
+      c.want = m.want = -Math.PI / 2; c.look = m.look = null; await ic([13, 3.2, 5], [1.2, 1.1, .3], () => V(B.position.x - 6, 2.4, B.position.z), 42, 9); await this.fade(1, 3); await this.title('HOPE STREET', 'İkinci sezonun sonu', 5); await this.title('', 'Modeller: mint.gg, Poly Haven, Microsoft Rocketbox. Sesler: OpenGameArt. Konuşmalar yapay zekâ ile üretildi: Supertonic 3 ve Chatterbox.', 5);
     }, () => { this.tick = null; });
   }
 }
